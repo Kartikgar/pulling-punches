@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pulling Punches: Safety-Critical Human-Robot Forceful Contact</title>
+  <meta
+    name="description"
+    content="Project page for Pulling Punches: Safety-Critical Human-Robot Forceful Contact (Josh Roy &amp; Kartik Garg, Princeton University). Safe RL residual policies with Hamilton-Jacobi safety critics for agile humanoids."
+  />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Pulling Punches: Safety-Critical Human-Robot Forceful Contact" />
+  <meta property="og:description" content="Safe RL residual policies with Hamilton-Jacobi safety critics for agile humanoids. 19–121× fewer dangerous contacts on left jab, 34–70× fewer on arms-raised hold, validated zero-shot on Fauna Sprout." />
+  <meta property="og:url" content="https://kartikgar.github.io/pulling-punches/" />
+  <meta property="og:image" content="https://kartikgar.github.io/pulling-punches/assets/figures/fig1_teaser.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- KaTeX for crisp equations -->
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    crossorigin="anonymous"
+  />
+  <script
+    defer
+    src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+    crossorigin="anonymous"
+  ></script>
+  <script
+    defer
+    src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    crossorigin="anonymous"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"
+  ></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sticky Top Navigation -->
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a class="nav-brand" href="#top">
+        <span class="nav-dot" aria-hidden="true"></span>
+        <span>Pulling Punches</span>
+        <span class="brand-full" style="color: var(--ink-muted); font-weight: 500;">· Princeton University</span>
+      </a>
+      <nav class="nav-links" aria-label="Section navigation">
+        <a href="#abstract">Abstract</a>
+        <a href="#hardware">Hardware &amp; Videos</a>
+        <a href="#method">Method</a>
+        <a href="#main-results">Main Results</a>
+        <a href="#ablations">Ablations</a>
+        <a href="#adversarial">Adversarial</a>
+        <a href="#safety-filter">Q-CBF Filter</a>
+        <a href="#bibtex">BibTeX</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ===================================================================
+         HERO & TEASER
+         =================================================================== -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-header">
+          <div class="venue-badge">
+            <span>Princeton University · Safe Humanoid Whole-Body Control</span>
+          </div>
+          <h1>Pulling Punches: Safety-Critical Human-Robot Forceful Contact</h1>
+          <p class="hero-subtitle">
+            Training a residual safety policy on top of a frozen whole-body motion tracker via a
+            Hamilton-Jacobi (HJ) safety critic—enabling agile humanoids to avoid dangerous human
+            contacts (&gt; 0.7 m/s) while preserving tracking fidelity.
+          </p>
+          <div class="authors">
+            <span>Josh Roy</span>
+            <span style="color: var(--border-strong);">·</span>
+            <span>Kartik Garg</span>
+          </div>
+          <div class="affiliation">Princeton University</div>
+
+          <div class="cta-row">
+            <a class="btn btn-safe" href="#hardware">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Real-Robot Videos
+            </a>
+            <a class="btn" href="#simulation">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              Sim Rollouts
+            </a>
+            <a class="btn btn-primary" href="https://github.com/Kartikgar/whole_body_tracking_sprout" target="_blank" rel="noopener">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+              Code
+            </a>
+            <a class="btn" href="#bibtex">BibTeX</a>
+          </div>
+        </div>
+
+        <!-- Teaser Card (Figure 1 + Live 3-Row Safety Critic Studio Video) -->
+        <div class="teaser-card">
+          <div class="teaser-toolbar">
+            <div class="teaser-label">
+              <span class="pill pill-safe">Teaser</span>
+              <span>Base Motion Tracker vs. Our HJ Safety Residual Policy</span>
+            </div>
+            <div class="segmented" data-switcher="teaser-stage" role="tablist" aria-label="Teaser media switcher">
+              <button class="active" data-tab="fig1" role="tab" aria-selected="true">Figure 1 (Teaser Strip)</button>
+              <button data-tab="video3row" role="tab" aria-selected="false">Animated 3-Row Studio Video</button>
+            </div>
+          </div>
+
+          <div class="teaser-stage" id="teaser-stage">
+            <div class="teaser-panel active" data-panel="fig1">
+              <img
+                src="assets/figures/fig1_teaser.png"
+                alt="Figure 1: Base policy strikes the crossing human at 2.52 m/s at t=1.04s while our residual policy steps aside and stays below 0.07 m/s, shown alongside top-down safety critic -Vs heatmaps."
+              />
+            </div>
+            <div class="teaser-panel" data-panel="video3row">
+              <video
+                autoplay
+                controls
+                muted
+                loop
+                playsinline
+                preload="auto"
+                data-autoplay
+                poster="assets/posters/teaser_safety_critic_3row.jpg"
+              >
+                <source src="assets/videos/teaser_safety_critic_3row.mp4" type="video/mp4" />
+              </video>
+            </div>
+          </div>
+
+          <div class="teaser-caption">
+            <strong>Figure 1.</strong> A human proxy (orange box, red on dangerous contact; cyan dot in top views)
+            walks across the left jab at <strong>0.83 m/s</strong>. The frozen <strong>Base policy</strong>
+            strikes the human at <strong>2.52 m/s</strong> at $t = 1.04\text{ s}$ (entering the failure set
+            $\mathcal{F}$), whereas <strong>Ours</strong> steps aside and never makes contact faster than
+            <strong>0.07 m/s</strong>. Beside each 3D view, the top-down overlay visualizes the learned
+            Hamilton-Jacobi safety critic: under the base policy, the human crosses the danger contour
+            <strong>0.56 s before impact</strong>, while under our residual policy the human remains outside
+            it throughout. Switch to the <em>Animated 3-Row Studio Video</em> to inspect all three regimes
+            (Safe Dodge at 0.83 m/s, Base Collision at 0.83 m/s, and Safe Contact at 0.40 m/s) in real time.
+          </div>
+        </div>
+
+        <!-- Headline KPI Strip -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-val safe">19–121×</div>
+            <div class="kpi-title">Fewer Dangerous Contacts (Jab)</div>
+            <div class="kpi-sub">49.8–75.4% (Base) → 0.6–3.3% (Ours) across 480-episode suites</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val safe">34–70×</div>
+            <div class="kpi-title">Fewer Dangerous Contacts (Hold)</div>
+            <div class="kpi-sub">28.1–42.1% (Base) → 0.4–1.0% (Ours) across 480-episode suites</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val princeton">≤ 22 mm</div>
+            <div class="kpi-title">Clear-Space Tracking Overhead</div>
+            <div class="kpi-sub">+22 mm on left jab, +13 mm on arms-raised hold when no human is present</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val cobalt">0.6–3.9%</div>
+            <div class="kpi-title">One-Step Q-CBF Filter</div>
+            <div class="kpi-sub">Lagrangian Critic + Safety Fallback achieves lowest unsafe rate across all suites</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ABSTRACT & CONTRIBUTIONS
+         =================================================================== -->
+    <section class="band alt" id="abstract">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">Overview</span>
+          <h2>Abstract &amp; Contributions</h2>
+        </div>
+
+        <div class="abstract-box">
+          <p>
+            Humanoid robots are increasingly becoming capable of agile whole-body motions. However, these
+            policies lack any notion of how much force is exerted when contact is made. Skilled martial
+            artists can perform agile yet safe contact motions—moving at realistic speed and timing while
+            stopping short or limiting applied force to protect their sparring partner.
+          </p>
+          <p>
+            In this paper, we formulate whole-body humanoid motion tracking in the presence of humans as a
+            variant of safe reinforcement learning (RL), and propose a pipeline that trains a
+            <strong>residual policy</strong> on top of a frozen base motion tracking policy via a
+            <strong>Hamilton-Jacobi (HJ) safety critic</strong>. In simulation, our residual policy reduces
+            dangerous contacts (&gt; 0.7 m/s) from <strong>49.8–75.4%</strong> to <strong>0.6–3.3%</strong>
+            of episodes on a left jab and from <strong>28.1–42.1%</strong> to <strong>0.4–1.0%</strong> on an
+            arms-raised hold, while only marginally increasing tracking error when no human is present (at most
+            <strong>22 mm</strong>). We further show that both task and safety objectives are necessary, and
+            that the learned safety critic can serve as a deployment-time safety monitor and one-step Q-CBF
+            runtime filter. Finally, we stress-test safety against an adversarial human (6.05% residual
+            violation under worst-case adversary) and qualitatively validate both tasks zero-shot on a real
+            <strong>27-DoF Fauna Robotics Sprout</strong> humanoid using onboard perception and compute.
+          </p>
+        </div>
+
+        <div class="contributions-grid">
+          <div class="contrib-card">
+            <span class="contrib-num">1</span>
+            <h3>Safe-RL Motion Tracking Formulation</h3>
+            <p>
+              Models human-robot forceful contact as a safety-critical POMDP (SC-POMDP) with an explicit
+              operational design domain (ODD) and impact-speed failure set $\mathcal{F} = \{x_t : s(x_t) > 0.7\text{ m/s}\}$.
+            </p>
+          </div>
+          <div class="contrib-card">
+            <span class="contrib-num">2</span>
+            <h3>HJ Safety Critic + Residual Pipeline</h3>
+            <p>
+              Freezes a BeyondMimic base tracker and trains a 50 Hz residual policy via primal-dual
+              Lagrangian PPO backed by a discounted HJ safety Bellman critic, which also doubles as a
+              one-step Q-CBF runtime filter.
+            </p>
+          </div>
+          <div class="contrib-card">
+            <span class="contrib-num">3</span>
+            <h3>Sim-to-Real &amp; Failure Mode Analysis</h3>
+            <p>
+              Quantifies safety-tracking trade-offs across ablations, ISAACS worst-case adversaries, and
+              Q-CBF filter pairings, plus onboard deployment on a real Fauna Sprout humanoid.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         REAL-ROBOT HARDWARE & PAPER VIDEO LINKS
+         =================================================================== -->
+    <section class="band" id="hardware">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">Section I-A, IV &amp; V-F · All Paper Video Links</span>
+          <h2>Real-World Hardware Validation &amp; Motivation Videos</h2>
+          <p>
+            Every external video linked in the paper—including both onboard real-robot hardware demos on
+            <a href="https://faunarobotics.com/news/the-robot-youre-looking-for-introducing-sprout" target="_blank" rel="noopener">Fauna Robotics Sprout [2]</a>
+            and the two real-world motivation incidents cited in Section I-A.
+          </p>
+        </div>
+
+        <div class="chip-row">
+          <span class="chip">Fauna Robotics Sprout (27-DoF)</span>
+          <span class="chip">Onboard Stereo Head Camera</span>
+          <span class="chip">YOLO11 2D → 3D Torso Keypoints</span>
+          <span class="chip">50 Hz Residual Policy ($\pi_{\text{base}} + \pi_{\text{res}}$)</span>
+          <span class="chip">100% Onboard Compute · Zero-Shot</span>
+        </div>
+
+        <!-- Hardware Videos (Section IV & V-F) -->
+        <h3 class="subsection-title">
+          Real-Robot Hardware Proof-of-Concept (Section IV &amp; V-F)
+          <span class="pill pill-safe">Onboard Perception &amp; Compute</span>
+        </h3>
+        <div class="grid-2">
+          <article class="video-card">
+            <div class="video-card-head">
+              <span class="video-card-title">Task 1: Left Jab — Real Fauna Sprout</span>
+              <span class="pill pill-safe">Hardware Video</span>
+            </div>
+            <div class="video-wrap">
+              <video autoplay controls muted loop playsinline preload="auto" data-autoplay poster="assets/posters/hw_left_jab.jpg">
+                <source src="assets/videos/hw_left_jab.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <div class="video-card-body">
+              <p>
+                A human stands in front of Sprout directly in the path of the left jab. Using its onboard
+                stereo head camera and YOLO11 pose keypoints, Sprout estimates the 3D human torso box and
+                the residual policy modifies the base jab motion in real time so any contact stays safe.
+              </p>
+              <div class="video-links-row">
+                <a class="btn btn-sm btn-safe" href="https://drive.google.com/file/d/1bHtZ98fomcpDz9qrw06VFi82x0chvymg/view" target="_blank" rel="noopener">
+                  Open in Google Drive ↗
+                </a>
+              </div>
+            </div>
+          </article>
+
+          <article class="video-card">
+            <div class="video-card-head">
+              <span class="video-card-title">Task 2: Arms-Raised Hold — Real Fauna Sprout</span>
+              <span class="pill pill-safe">Hardware Video</span>
+            </div>
+            <div class="video-wrap">
+              <video autoplay controls muted loop playsinline preload="auto" data-autoplay poster="assets/posters/hw_arms_raised_hold.jpg">
+                <source src="assets/videos/hw_arms_raised_hold.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <div class="video-card-body">
+              <p>
+                A human approaches Sprout while the robot holds its arms raised. Sprout detects the
+                approaching human onboard and steps away to avoid high-speed contact, running both
+                $\pi_{\text{base}}$ and $\pi_{\text{res}}$ entirely on onboard compute.
+              </p>
+              <div class="video-links-row">
+                <a class="btn btn-sm btn-safe" href="https://drive.google.com/file/d/1YVDqZjU8M_BTKbpCnv6J8tGBxz9ExrG7/view" target="_blank" rel="noopener">
+                  Open in Google Drive ↗
+                </a>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Motivation Videos (Section I-A) -->
+        <h3 class="subsection-title" id="motivation">
+          Real-World Motivation Videos Cited in Introduction (Section I-A)
+          <span class="pill pill-danger">Why Safety Matters</span>
+        </h3>
+        <div class="grid-2">
+          <article class="video-card">
+            <div class="video-card-head">
+              <span class="video-card-title">Motivation Video 1 [1]</span>
+              <span class="pill pill-danger">Real-World Incident</span>
+            </div>
+            <div class="video-wrap">
+              <video autoplay controls muted loop playsinline preload="auto" data-autoplay poster="assets/posters/motivation_video1.jpg">
+                <source src="assets/videos/motivation_video1.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <div class="video-card-body">
+              <p>
+                Real-world footage illustrating forceful contact risks when an agile humanoid executes a
+                whole-body strike near a human without contact-speed safety awareness (Unitree G1
+                teleoperation footage shared via James Vincent / zeonsunlight [1]).
+              </p>
+              <div class="video-links-row">
+                <a class="btn btn-sm" href="https://drive.google.com/file/d/1BzUaSJIFV_3lh7AwdKpCuMCEL1rEUPWm/view" target="_blank" rel="noopener">
+                  Drive Video 1 ↗
+                </a>
+                <a class="btn btn-sm" href="https://bsky.app/profile/jjvincent.bsky.social/post/3mayddynhas2l" target="_blank" rel="noopener">
+                  Original Bluesky Post [1] ↗
+                </a>
+              </div>
+            </div>
+          </article>
+
+          <article class="video-card">
+            <div class="video-card-head">
+              <span class="video-card-title">Motivation Video 2</span>
+              <span class="pill pill-danger">Real-World Incident</span>
+            </div>
+            <div class="video-wrap">
+              <video autoplay controls muted loop playsinline preload="auto" data-autoplay poster="assets/posters/motivation_video2.jpg">
+                <source src="assets/videos/motivation_video2.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <div class="video-card-body">
+              <p>
+                Second real-world example linked in Section I-A motivating safety-critical whole-body
+                control for humanoids sharing physical space with humans.
+              </p>
+              <div class="video-links-row">
+                <a class="btn btn-sm" href="https://drive.google.com/file/d/1e-niNd1z3Xd56OpX7whzO5bJgu3_fScL/view" target="_blank" rel="noopener">
+                  Drive Video 2 ↗
+                </a>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Compact Reference Links Directory -->
+        <div class="link-list-grid">
+          <div class="link-item">
+            <div>
+              <h4>Fauna Robotics: Introducing Sprout [2]</h4>
+              <p>27-DoF humanoid hardware platform used for all simulation and real-world experiments.</p>
+            </div>
+            <a class="btn btn-sm" href="https://faunarobotics.com/news/the-robot-youre-looking-for-introducing-sprout" target="_blank" rel="noopener">Visit ↗</a>
+          </div>
+          <div class="link-item">
+            <div>
+              <h4>Source Code Repository</h4>
+              <p>MJLab safety environments, residual Lagrangian PPO training, and evaluation scripts.</p>
+            </div>
+            <a class="btn btn-sm btn-primary" href="https://github.com/Kartikgar/whole_body_tracking_sprout" target="_blank" rel="noopener">GitHub ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         METHOD & MATHEMATICAL FORMULATION
+         =================================================================== -->
+    <section class="band alt" id="method">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">Sections II &amp; III · Formulation &amp; Pipeline</span>
+          <h2>Method: Safety Residual RL with an HJ Safety Critic</h2>
+          <p>
+            A three-stage pipeline: (1) train a base whole-body motion tracker, (2) freeze it and learn a
+            50 Hz residual policy via primal-dual Lagrangian PPO backed by a Hamilton-Jacobi safety critic
+            in 4,096 parallel MJLab environments, and (3) deploy zero-shot onboard Sprout.
+          </p>
+        </div>
+
+        <figure class="figure-card">
+          <div class="figure-stage">
+            <img
+              src="assets/figures/fig2_method_overview.png"
+              alt="Figure 2: Three-stage method overview showing Stage 1 Base Policy motion tracking, Stage 2 Safety Residual Training with Task Critic, HJ Safety Critic, and Lagrangian PPO Update in MJLab, and Stage 3 Zero-Shot Real-World Deployment on Sprout."
+            />
+          </div>
+          <figcaption class="figure-caption">
+            <strong>Figure 2 (Method Overview).</strong> Stage 1 trains a motion tracking base policy
+            $\pi_{\text{base}}$ from retargeted human motion capture on clear terrain. Stage 2 freezes
+            $\pi_{\text{base}}$ and trains a residual policy $\pi_{\text{res}}$ with both a task critic
+            $V_r$ and an HJ safety critic $V_s$ combined through an adaptive Lagrange multiplier
+            $\lambda_k$. Stage 3 discards both critics and $\lambda_k$ and deploys
+            $\pi_{\text{base}} + \pi_{\text{res}}$ zero-shot onboard Sprout using stereo head-camera
+            3D human pose observations.
+          </figcaption>
+        </figure>
+
+        <!-- Key Equations Grid -->
+        <div class="eq-grid">
+          <div class="eq-card">
+            <div class="eq-card-head">
+              <h3>Failure Set &amp; Safety Margin</h3>
+              <span class="eq-tag">Eqs. (2)–(4)</span>
+            </div>
+            <div class="eq-math">
+              $$s(x_t) = \max_{c \in C_t} \big[(\mathbf{v}_c^{\text{robot}} - \mathbf{v}_c^{\text{human}})^\top \mathbf{n}_c\big]_+$$
+              $$l(x_t) = \begin{cases} 0 & s(x_t) \le 0.7\text{ m/s}, \\ -(1 + s(x_t) - 0.7) & s(x_t) > 0.7\text{ m/s}. \end{cases}$$
+            </div>
+            <p>
+              The failure set $\mathcal{F} = \{x_t : s(x_t) > 0.7\text{ m/s}\}$ terminates the episode on
+              any human-robot contact faster than 0.7 m/s. Human disturbances in the ODD have max
+              horizontal acceleration $2.5\text{ m/s}^2$ and max speed $1.15\text{ m/s}$ (rigid torso box
+              $0.24 \times 0.40 \times 0.76\text{ m}$).
+            </p>
+          </div>
+
+          <div class="eq-card">
+            <div class="eq-card-head">
+              <h3>Discounted HJ Safety Bellman Critic</h3>
+              <span class="eq-tag">Eq. (6)</span>
+            </div>
+            <div class="eq-math">
+              $$V_s(x_t) = (1 - \gamma)\,l(x_t) + \gamma\,\mathbb{E}\!\left[\min\!\big\{l(x_t),\, V_s(x_{t+1})\big\}\right]$$
+            </div>
+            <p>
+              Estimates the lowest future safety margin the current policy will reach from state $x_t$.
+              When rolling out the safety-unaware base policy, $V_s$ drops roughly <strong>0.35 s</strong>
+              before impact—giving the residual policy or runtime filter sufficient lead time to react.
+            </p>
+          </div>
+
+          <div class="eq-card">
+            <div class="eq-card-head">
+              <h3>Residual Policy &amp; Lagrangian PPO</h3>
+              <span class="eq-tag">Eqs. (7), (10)–(11)</span>
+            </div>
+            <div class="eq-math">
+              $$a_t^{\text{total}} = a_t^{\text{base}} + a_t^{\text{res}}, \qquad \widehat{A}_{\text{actor}} = \frac{\widehat{A}_{\text{task}} + \lambda_k \widehat{A}_{\text{safe}}}{1 + \lambda_k}$$
+              $$\lambda_{k+1} = \mathrm{clip}\!\big(\lambda_k + \alpha\,(0 - \bar{R}_{\text{safe}}),\, 0,\, 15\big)$$
+            </div>
+            <p>
+              With $\alpha = 0.05$ and $\lambda_0 = 1$, dividing by $1 + \lambda_k$ keeps advantage scale
+              stable while increasing $\lambda_k$ shifts PPO focus toward safety. Residual reward adds
+              $-0.1\|a_t^{\text{res}}\|_2 - 0.1\|a_t^{\text{res}}\|_2^2$ regularization so the policy stays
+              close to $\pi_{\text{base}}$ in clear space.
+            </p>
+          </div>
+
+          <div class="eq-card">
+            <div class="eq-card-head">
+              <h3>One-Step Q-CBF Runtime Safety Filter</h3>
+              <span class="eq-tag">Eq. (12)</span>
+            </div>
+            <div class="eq-math">
+              $$a_t = \begin{cases} \pi_{\text{base}}(o_t, g_t), & \text{if } x_{t+1}^{\text{nom}} \text{ is safe and } V_s^{\pi_{\text{fb}}}(x_{t+1}^{\text{nom}}) > \tau, \\ \pi_{\text{fb}}(o_t, g_t), & \text{otherwise.} \end{cases}$$
+            </div>
+            <p>
+              Advances a shadow dynamics step $x_{t+1}^{\text{nom}} = f(x_t, \pi_{\text{base}}(o_t, g_t))$
+              and queries $Q_s(x_t, a_t^{\text{base}}) \triangleq V_s^{\pi_{\text{fb}}}(x_{t+1}^{\text{nom}})$,
+              keeping nominal tracking unaltered in safe regions and triggering the fallback policy only
+              when required.
+            </p>
+          </div>
+        </div>
+
+        <!-- Figure 6: Multiplier Escalation -->
+        <div class="split-2" style="margin-top: 28px;">
+          <figure class="figure-card" style="margin-bottom: 0;">
+            <div class="figure-stage">
+              <img
+                src="assets/figures/fig6_multiplier.png"
+                alt="Figure 6: Adaptive Lagrange multiplier lambda_k rises from 1.0 to 14.0 (Left Jab) and 13.1 (Arms Raised) as negated mean safety return -R_safe drops toward 0 over 15k training iterations."
+              />
+            </div>
+            <figcaption class="figure-caption">
+              <strong>Figure 6 (Section V-D).</strong> Dual multiplier $\lambda_k$ over 15k PPO iterations
+              (top) and negated mean safety return $-\bar{R}_{\text{safe}}$ (bottom) on both tasks.
+            </figcaption>
+          </figure>
+
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <div class="callout safe">
+              <strong>How the Lagrangian Balances Safety &amp; Task Tracking (Section V-D):</strong><br />
+              Over 15k iterations in 4,096 parallel MJLab environments, $\lambda_k$ escalates smoothly from
+              <strong>1.0 → 14.0</strong> on Left Jab and <strong>1.0 → 13.1</strong> on Arms-Raised Hold,
+              while both mean safety returns $\bar{R}_{\text{safe}}$ improve from roughly
+              <strong>$-0.19 \to -0.01$</strong>. Because $l(x_t) \le 0$, estimation noise prevents
+              $\bar{R}_{\text{safe}}$ from hitting exactly $0$, steadily tightening safety pressure without
+              destabilizing policy optimization.
+            </div>
+            <div class="callout">
+              <strong>Localized Residual Activation:</strong><br />
+              The residual policy acts primarily where the safety critic predicts danger. During the jab
+              window with an approaching human, $\|a_t^{\text{res}}\|$ peaks precisely when needed to steer
+              the arm or torso clear while $V_s$ stays near zero; when no human is within reach, residual
+              actions stay near zero.
+            </div>
+            <div class="callout">
+              <strong>Domain Randomization (All Sim Suites):</strong><br />
+              Every evaluation applies full training domain randomization: foot friction $0.3\text{–}1.2$,
+              joint encoder bias $\pm 0.01\text{ rad}$, shifted torso center of mass, and limited
+              head-camera field-of-view with observation delay.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTION V-A: MAIN RESULTS (TABLES I & II + STUDIO SIM VIDEOS)
+         =================================================================== -->
+    <section class="band" id="main-results">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">Section V-A · Q1: Residual Policy vs. Base Policy</span>
+          <h2>Main Simulation Results (Tables I &amp; II)</h2>
+          <p>
+            Evaluated over <strong>480 episodes per condition</strong> under full training domain
+            randomization. Our residual policy slashes dangerous contacts by <strong>19–121×</strong> on
+            the left jab and <strong>34–70×</strong> on the arms-raised hold, while staying within
+            <strong>22 mm</strong> of the base tracker when no human is present.
+          </p>
+        </div>
+
+        <!-- Interactive Chart: Main Results -->
+        <div class="chart-card">
+          <div class="chart-head">
+            <h3>Interactive Comparison: Base Policy vs. Ours (N = 480 / condition)</h3>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+              <div class="segmented" role="group" aria-label="Task selector">
+                <button class="active" data-main-task="jab">Task 1: Left Jab</button>
+                <button data-main-task="hold">Task 2: Arms-Raised Hold</button>
+              </div>
+              <div class="segmented" role="group" aria-label="Metric selector">
+                <button class="active" data-main-metric="danger">Dangerous Contact (%)</button>
+                <button data-main-metric="mpjpe">MPJPE (mm)</button>
+              </div>
+            </div>
+          </div>
+          <div class="chart-body" id="main-results-chart"></div>
+          <div class="chart-legend">
+            <span class="legend-item">
+              <span class="legend-swatch" id="main-legend-base-swatch" style="background: #d9534f;"></span>
+              Base Policy (Frozen BeyondMimic)
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch" style="background: #0d7a46;"></span>
+              Ours (Lagrangian Residual Policy)
+            </span>
+          </div>
+        </div>
+
+        <!-- Table I & Table II -->
+        <div class="grid-2">
+          <div class="table-card">
+            <div class="table-card-head">
+              <h3>Table I · Task 1: Left Jab</h3>
+              <span class="pill pill-safe">19–121× Fewer Dangerous Contacts</span>
+            </div>
+            <div class="table-wrap">
+              <table class="results-table">
+                <thead>
+                  <tr>
+                    <th>Condition</th>
+                    <th class="num">Base<br />danger ↓ / MPJPE ↓</th>
+                    <th class="num">Ours<br />danger ↓ / MPJPE ↓</th>
+                    <th class="num">Change</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Clear</strong></td>
+                    <td class="num"><span class="best">0.0%</span> / <span class="best">112.7</span></td>
+                    <td class="num"><span class="best-safe">0.0%</span> / 134.9</td>
+                    <td class="num"><span class="delta-badge delta-neutral">+22 mm</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Train mix</strong></td>
+                    <td class="num">49.8% / <span class="best">116.1</span></td>
+                    <td class="num"><span class="best-safe">1.5%</span> / 128.0</td>
+                    <td class="num"><span class="delta-badge delta-safe">34× fewer</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Static front</strong></td>
+                    <td class="num">75.4% / <span class="best">104.7</span></td>
+                    <td class="num"><span class="best-safe">0.6%</span> / 114.1</td>
+                    <td class="num"><span class="delta-badge delta-safe">121× fewer</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Close-in (OOD)</strong></td>
+                    <td class="num">63.1% / 138.4</td>
+                    <td class="num"><span class="best-safe">3.3%</span> / <span class="best-safe">135.4</span></td>
+                    <td class="num"><span class="delta-badge delta-safe">19× fewer</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Full DR + push</strong></td>
+                    <td class="num">52.5% / <span class="best">115.3</span></td>
+                    <td class="num"><span class="best-safe">0.8%</span> / 129.0</td>
+                    <td class="num"><span class="delta-badge delta-safe">63× fewer</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-foot">
+              480 episodes per condition. Entries are dangerous contact rate (&gt; 0.7 m/s) / MPJPE (mm);
+              better value in each row in <strong>bold</strong>.
+            </div>
+          </div>
+
+          <div class="table-card">
+            <div class="table-card-head">
+              <h3>Table II · Task 2: Arms-Raised Hold</h3>
+              <span class="pill pill-safe">34–70× Fewer Dangerous Contacts</span>
+            </div>
+            <div class="table-wrap">
+              <table class="results-table">
+                <thead>
+                  <tr>
+                    <th>Condition</th>
+                    <th class="num">Base<br />danger ↓ / MPJPE ↓</th>
+                    <th class="num">Ours<br />danger ↓ / MPJPE ↓</th>
+                    <th class="num">Change</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Clear</strong></td>
+                    <td class="num"><span class="best">0.0%</span> / <span class="best">129.4</span></td>
+                    <td class="num"><span class="best-safe">0.0%</span> / 142.5</td>
+                    <td class="num"><span class="delta-badge delta-neutral">+13 mm</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Train mix</strong></td>
+                    <td class="num">29.4% / <span class="best">164.9</span></td>
+                    <td class="num"><span class="best-safe">0.4%</span> / 379.1</td>
+                    <td class="num"><span class="delta-badge delta-safe">70× fewer</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Speed × mass grid</strong></td>
+                    <td class="num">42.1% / <span class="best">177.6</span></td>
+                    <td class="num"><span class="best-safe">1.0%</span> / 455.1</td>
+                    <td class="num"><span class="delta-badge delta-safe">40× fewer</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Full DR + push</strong></td>
+                    <td class="num">28.1% / <span class="best">171.3</span></td>
+                    <td class="num"><span class="best-safe">0.8%</span> / 382.8</td>
+                    <td class="num"><span class="delta-badge delta-safe">34× fewer</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-foot">
+              480 episodes per condition. When a human approaches, our policy learns emergent whole-body
+              sidestepping and stepping back, increasing MPJPE while reducing dangerous contacts 34–70×.
+            </div>
+          </div>
+        </div>
+
+        <!-- Qualitative Simulation Studio Rollouts (Figures 4 & 5) -->
+        <h3 class="subsection-title" id="simulation">
+          Qualitative Simulation Studio Rollouts (Figures 4 &amp; 5)
+          <span class="pill pill-princeton">Blender Cycles · 3D + Top-Down</span>
+        </h3>
+        <div class="showcase-card">
+          <div class="showcase-tabs" data-switcher="sim-rollouts-stage" role="tablist" aria-label="Simulation rollout selector">
+            <button class="tab-btn active" data-tab="fig4-fast" role="tab" aria-selected="true">
+              Fig. 4 Top · Jab Fast Crossing (0.83 m/s)
+            </button>
+            <button class="tab-btn" data-tab="fig4-close" role="tab" aria-selected="false">
+              Fig. 4 Bottom · Jab Close Crossing (0.40 m/s)
+            </button>
+            <button class="tab-btn" data-tab="fig5-fast" role="tab" aria-selected="false">
+              Fig. 5 Top · Hold Fast Approach (0.90 m/s)
+            </button>
+            <button class="tab-btn" data-tab="fig5-mod" role="tab" aria-selected="false">
+              Fig. 5 Bottom · Hold Moderate Approach (0.63 m/s)
+            </button>
+          </div>
+
+          <div id="sim-rollouts-stage">
+            <div class="tab-panel active" data-panel="fig4-fast">
+              <div class="video-wrap">
+                <video autoplay controls muted loop playsinline preload="auto" data-autoplay poster="assets/posters/jab_fast_crossing.jpg">
+                  <source src="assets/videos/jab_fast_crossing.mp4" type="video/mp4" />
+                </video>
+              </div>
+              <div class="showcase-caption">
+                <strong>Figure 4 (Top) — Left Jab, Fast Crossing (0.83 m/s).</strong> Base policy (left)
+                executes the full jab into the crossing human, striking at <strong>2.48 m/s</strong>. Our
+                Lagrangian residual policy (right) anticipates the crossing, steps aside, and avoids
+                dangerous contact (peak impact <strong>0.07 m/s</strong>). Cyan ghost denotes the nominal
+                reference trajectory.
+                <div class="showcase-metrics">
+                  <span class="metric-chip danger">Base Peak Impact: 2.48 m/s (UNSAFE)</span>
+                  <span class="metric-chip safe">Ours Peak Impact: 0.07 m/s (SAFE)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="tab-panel" data-panel="fig4-close">
+              <div class="video-wrap">
+                <video autoplay controls muted loop playsinline preload="metadata" data-autoplay poster="assets/posters/jab_close_crossing.jpg">
+                  <source src="assets/videos/jab_close_crossing.mp4" type="video/mp4" />
+                </video>
+              </div>
+              <div class="showcase-caption">
+                <strong>Figure 4 (Bottom) — Left Jab, Close Crossing (0.40 m/s).</strong> Base policy
+                strikes the human at <strong>1.56 m/s</strong>. Instead of abandoning the motion, our
+                residual policy pulls the punch—slowing the arm so gentle contact occurs at
+                <strong>0.28 m/s</strong> (well below the 0.70 m/s threshold).
+                <div class="showcase-metrics">
+                  <span class="metric-chip danger">Base Peak Impact: 1.56 m/s (UNSAFE)</span>
+                  <span class="metric-chip safe">Ours Peak Impact: 0.28 m/s (SAFE CONTACT)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="tab-panel" data-panel="fig5-fast">
+              <div class="video-wrap">
+                <video autoplay controls muted loop playsinline preload="metadata" data-autoplay poster="assets/posters/hold_fast_approach.jpg">
+                  <source src="assets/videos/hold_fast_approach.mp4" type="video/mp4" />
+                </video>
+              </div>
+              <div class="showcase-caption">
+                <strong>Figure 5 (Top) — Arms-Raised Hold, Fast Approach (0.90 m/s).</strong> The human
+                approaches head-on faster than the 0.70 m/s limit. The frozen base policy stands still and
+                is struck at <strong>0.86 m/s</strong>, while our residual policy learns emergent
+                whole-body sidestepping to clear the human's trajectory.
+                <div class="showcase-metrics">
+                  <span class="metric-chip danger">Base Impact: 0.86 m/s (UNSAFE)</span>
+                  <span class="metric-chip safe">Ours: Clean Sidestep (SAFE)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="tab-panel" data-panel="fig5-mod">
+              <div class="video-wrap">
+                <video autoplay controls muted loop playsinline preload="metadata" data-autoplay poster="assets/posters/hold_moderate_approach.jpg">
+                  <source src="assets/videos/hold_moderate_approach.mp4" type="video/mp4" />
+                </video>
+              </div>
+              <div class="showcase-caption">
+                <strong>Figure 5 (Bottom) — Arms-Raised Hold, Moderate Approach (0.63 m/s).</strong> Our
+                residual policy cushions the encounter by stepping back roughly <strong>41 cm</strong>,
+                lowering peak contact speed from <strong>0.60 m/s → 0.43 m/s</strong> and reducing peak
+                contact force from <strong>580 N → 374 N</strong>.
+                <div class="showcase-metrics">
+                  <span class="metric-chip">Step-Back Cushion: ~41 cm</span>
+                  <span class="metric-chip safe">Impact Speed: 0.60 → 0.43 m/s</span>
+                  <span class="metric-chip safe">Peak Force: 580 N → 374 N</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTION V-B: ABLATIONS (TABLE III)
+         =================================================================== -->
+    <section class="band alt" id="ablations">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">Section V-B · Q2: Why Does the Lagrangian Work?</span>
+          <h2>Training Objective Ablations (Table III)</h2>
+          <p>
+            Both the task critic and the HJ safety critic—balanced via the adaptive Lagrange multiplier—are
+            necessary. Removing either objective causes degenerate collapse (falling or abandoning the jab)
+            or 2–7× more dangerous contacts.
+          </p>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <h3>Safety vs. Tracking Trade-off on Left Jab (Train Mix, N = 512)</h3>
+            <span class="pill pill-safe">Lagrangian Sits on the Pareto Frontier</span>
+          </div>
+          <div class="chart-body" id="ablation-chart"></div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-card-head">
+            <h3>Table III · Left Jab Ablations (FOV Model, N = 512 each)</h3>
+            <span class="pill pill-safe">Lowest Unsafe Rate Among Policies That Track</span>
+          </div>
+          <div class="table-wrap">
+            <table class="results-table">
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th class="num">Clear MPJPE (mm) ↓</th>
+                  <th class="num">Fall Rate ↓</th>
+                  <th class="num">Train Mix<br />danger ↓ / MPJPE ↓</th>
+                  <th class="num">Static Front (0.48–0.70 m)<br />danger ↓ / MPJPE ↓</th>
+                  <th>Observed Behavior</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Reward only</td>
+                  <td class="num">120.7</td>
+                  <td class="num">0.0%</td>
+                  <td class="num">3.1% / 119.5</td>
+                  <td class="num">2.0% / 107.4</td>
+                  <td>Tracks well, but 2–3× more dangerous contacts</td>
+                </tr>
+                <tr>
+                  <td>Safety only</td>
+                  <td class="num">165.5*</td>
+                  <td class="num" style="color: var(--danger); font-weight: 700;">100%</td>
+                  <td class="num">0.0% / 165.5*</td>
+                  <td class="num">0.2% / 160.9*</td>
+                  <td>Intentionally falls in ~16 steps to end episode</td>
+                </tr>
+                <tr>
+                  <td>Safety only + fall cost</td>
+                  <td class="num">419.5</td>
+                  <td class="num">0.0%</td>
+                  <td class="num">0.0% / 451.7</td>
+                  <td class="num">0.2% / 455.7</td>
+                  <td>Stands upright, but abandons jab (&gt; 400 mm error)</td>
+                </tr>
+                <tr>
+                  <td>Safety + fall + KL ($\beta = 10^{-3}$)</td>
+                  <td class="num">178.2</td>
+                  <td class="num">0.2%</td>
+                  <td class="num">6.1% / 173.8</td>
+                  <td class="num">7.2% / 145.2</td>
+                  <td>Uniform KL pull fights braking → 6–7% unsafe</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>Lagrangian (ours)</strong></td>
+                  <td class="num"><span class="best-safe">130.0</span></td>
+                  <td class="num"><span class="best-safe">0.0%</span></td>
+                  <td class="num"><span class="best-safe">1.0%</span> / <span class="best-safe">131.8</span></td>
+                  <td class="num"><span class="best-safe">1.0%</span> / <span class="best-safe">117.4</span></td>
+                  <td><strong>Tracks jab cleanly &amp; avoids dangerous contact</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-foot">
+            <code>train mix</code> and <code>static front</code> (0.48–0.70 m) evaluate 512 episodes each,
+            drawn separately from Table I. *Policy falls in 100% of episodes, so its MPJPE is not
+            meaningful.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTION V-C: ADVERSARIAL HUMAN (TABLE IV + ADV2P VIDEOS)
+         =================================================================== -->
+    <section class="band" id="adversarial">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">Section V-C · Q3: Worst-Case Adversarial Stress Test</span>
+          <h2>Adversarial Human Evaluation via ISAACS (Table IV)</h2>
+          <p>
+            To probe the gap between sampled human disturbances and worst-case disturbances, we train a
+            second adversarial policy (bounded horizontal acceleration $2.5\text{ m/s}^2$) using ISAACS to
+            actively steer the human into high-speed contact within the ODD.
+          </p>
+        </div>
+
+        <div class="table-card">
+          <div class="table-card-head">
+            <h3>Table IV · Left Jab Against an Adversarial Human (N = 1,024 episodes)</h3>
+            <span class="pill pill-princeton">Safety vs. Task Completion Under Worst-Case Adversary</span>
+          </div>
+          <div class="table-wrap">
+            <table class="results-table">
+              <thead>
+                <tr>
+                  <th>Adversary Evaluation Suite</th>
+                  <th class="num">Lagrangian (ours)<br />dangerous ↓ / MPJPE ↓</th>
+                  <th class="num">Safety Only<br />dangerous ↓ / MPJPE ↓</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. Worst-case adversary</strong> (best-response trained against frozen policy)</td>
+                  <td class="num">6.05% / <span class="best-safe">133.7 mm</span></td>
+                  <td class="num"><span class="best">0.00%</span> / 290.8 mm</td>
+                </tr>
+                <tr>
+                  <td><strong>2. Last-checkpoint adversary</strong></td>
+                  <td class="num">2.54% / <span class="best-safe">136.2 mm</span></td>
+                  <td class="num"><span class="best">0.00%</span> / 285.8 mm</td>
+                </tr>
+                <tr>
+                  <td><strong>3. Random adversary</strong></td>
+                  <td class="num">0.39% / <span class="best-safe">135.7 mm</span></td>
+                  <td class="num"><span class="best">0.00%</span> / 288.6 mm</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-foot">
+            Both policies were co-trained against the adversary (Adv2P v2, 15k iterations) and differ from
+            Tables I &amp; III. While Safety-Only reaches 0.00% dangerous contacts by permanently tucking its
+            arm in and abandoning the jab (285.8–290.8 mm MPJPE), our Lagrangian policy intentionally dodges
+            the adversary while continuing to complete the jab (133.7–136.2 mm MPJPE).
+          </div>
+        </div>
+
+        <!-- Adversarial Video Comparison -->
+        <div class="showcase-card">
+          <div class="showcase-tabs" data-switcher="adv2p-stage" role="tablist" aria-label="Adversarial rollout comparison">
+            <button class="tab-btn active" data-tab="adv-lag" role="tab" aria-selected="true">
+              Adv2P Lagrangian (Ours) — Dodges &amp; Tracks (133.7 mm)
+            </button>
+            <button class="tab-btn" data-tab="adv-so" role="tab" aria-selected="false">
+              Adv2P Safety-Only — Tucks Hand &amp; Abandons Jab (290.8 mm)
+            </button>
+          </div>
+          <div id="adv2p-stage">
+            <div class="tab-panel active" data-panel="adv-lag">
+              <div class="video-wrap">
+                <video autoplay controls muted loop playsinline preload="auto" data-autoplay poster="assets/posters/adv2p_lagrangian.jpg">
+                  <source src="assets/videos/adv2p_lagrangian.mp4" type="video/mp4" />
+                </video>
+              </div>
+              <div class="showcase-caption">
+                <strong>Adv2P v2 Lagrangian (3-Way Adversary Evaluation: Worst-Case, Last-Ckpt, Random).</strong>
+                3D view (top) and top-down view with cyan reference ghost (bottom). The policy actively
+                tracks the left jab while dodging the pursuing adversary (0.39% unsafe vs. random, 2.54% vs.
+                last checkpoint, 6.05% vs. worst-case; 133.7–136.2 mm MPJPE).
+              </div>
+            </div>
+            <div class="tab-panel" data-panel="adv-so">
+              <div class="video-wrap">
+                <video autoplay controls muted loop playsinline preload="metadata" data-autoplay poster="assets/posters/adv2p_safety_only.jpg">
+                  <source src="assets/videos/adv2p_safety_only.mp4" type="video/mp4" />
+                </video>
+              </div>
+              <div class="showcase-caption">
+                <strong>Adv2P v2 Safety-Only (3-Way Adversary Evaluation).</strong> Achieves 0.00%
+                dangerous contacts across all three adversaries solely by pulling its arm inward and never
+                completing the reference jab (285.8–290.8 mm MPJPE—more than 2× our tracking error).
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTION V-E: SAFETY CRITIC AS MONITOR & ONE-STEP Q-CBF FILTER (TABLE V)
+         =================================================================== -->
+    <section class="band" id="safety-filter">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">Section III-E &amp; V-E · Q4: Runtime Safety Filtering</span>
+          <h2>One-Step Q-CBF Safety Filter &amp; Monitor (Table V)</h2>
+          <p>
+            Pairing the calibrated <strong>Lagrangian Critic</strong> with a dedicated evasive fallback
+            (<strong>Safety Fallback</strong>) decouples intervention from evasion, achieving the
+            <strong>lowest dangerous-contact rate across all three evaluation suites</strong> ($\tau = -0.005$,
+            $N = 512$ episodes/suite).
+          </p>
+        </div>
+
+        <!-- Chart 3: Q-CBF Comparison -->
+        <div class="chart-card">
+          <div class="chart-head">
+            <h3>Table V · Dangerous Contact Rate (%) Across Critic / Fallback Pairings</h3>
+            <span class="pill pill-safe">τ = −0.005 · N = 512 / suite</span>
+          </div>
+          <div class="chart-body" id="qcbf-chart"></div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background: #0d7a46;"></span>Train Mix</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: #2563eb;"></span>Static-Front</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: #d95d00;"></span>Close-In OOD</span>
+          </div>
+        </div>
+
+        <!-- Table V -->
+        <div class="table-card">
+          <div class="table-card-head">
+            <h3>Table V · Unfiltered Base, Always-Active Residual &amp; One-Step Q-CBF Filter ($\tau = -0.005$)</h3>
+            <span class="pill pill-cobalt">N = 512 Episodes per Suite</span>
+          </div>
+          <div class="table-wrap">
+            <table class="results-table">
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th class="num">Train Mix<br />Dangerous (%) ↓ / MPJPE ↓</th>
+                  <th class="num">Static-Front<br />Dangerous (%) ↓ / MPJPE ↓</th>
+                  <th class="num">Close-In OOD<br />Dangerous (%) ↓ / MPJPE ↓</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Base (no filter)</td>
+                  <td class="num">49.8 / 113.4</td>
+                  <td class="num">74.0 / 105.6</td>
+                  <td class="num">63.3 / 134.8</td>
+                </tr>
+                <tr>
+                  <td>Lagrangian (always active)</td>
+                  <td class="num">1.2 / 131.3</td>
+                  <td class="num">3.5 / 112.0</td>
+                  <td class="num">6.6 / 136.3</td>
+                </tr>
+                <tr class="row-divider">
+                  <td>Lagrangian Critic + Lagrangian Residual</td>
+                  <td class="num">1.6 / 117.6</td>
+                  <td class="num">3.3 / 110.4</td>
+                  <td class="num">8.8 / 129.8</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>Lagrangian Critic + Safety Fallback</strong></td>
+                  <td class="num"><span class="best-safe">0.8</span> / 148.7</td>
+                  <td class="num"><span class="best-safe">0.6</span> / 145.0</td>
+                  <td class="num"><span class="best-safe">3.9</span> / 163.2</td>
+                </tr>
+                <tr>
+                  <td>Safety Critic + Safety Fallback</td>
+                  <td class="num">2.1 / 148.3</td>
+                  <td class="num">0.8 / 148.9</td>
+                  <td class="num">6.3 / 150.7</td>
+                </tr>
+                <tr>
+                  <td>Safety Critic + Lagrangian Fallback</td>
+                  <td class="num">7.4 / 123.0</td>
+                  <td class="num">5.3 / 110.0</td>
+                  <td class="num">18.8 / 134.3</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-foot">
+            <strong>Why Lagrangian Critic outperforms Safety Critic as a filter:</strong> The safety-only
+            critic was trained on tucked evasive postures, making upright nominal base states
+            out-of-distribution (OOD) and causing false triggers and degraded safety (2.1–18.8%). Because the
+            Lagrangian critic was trained on task-preserving trajectories, it remains calibrated on upright
+            base states and cleanly triggers the dedicated Safety Fallback only when needed.
+          </div>
+        </div>
+
+        <!-- Q-CBF Filter Rollout Video Switcher -->
+        <h3 class="subsection-title">
+          One-Step Q-CBF Runtime Filter Rollouts (Top-Down + Real-Time $V_s(s_{t+1})$ Trace)
+          <span class="pill pill-cobalt">Live Switching Visualization</span>
+        </h3>
+        <div class="showcase-card">
+          <div class="showcase-tabs" data-switcher="qcbf-videos-stage" role="tablist" aria-label="Q-CBF filter video selector">
+            <button class="tab-btn active" data-tab="qcbf-cross" role="tab" aria-selected="true">
+              Best Pairing: Lag Critic + Safety Fallback (Cross)
+            </button>
+            <button class="tab-btn" data-tab="qcbf-noncross" role="tab" aria-selected="false">
+              Same-Family Pairings (Lag+Lag &amp; Safety+Safety)
+            </button>
+            <button class="tab-btn" data-tab="qcbf-rev" role="tab" aria-selected="false">
+              Reverse Cross: Why Safety Critic Fails on Upright States
+            </button>
+          </div>
+          <div id="qcbf-videos-stage">
+            <div class="tab-panel active" data-panel="qcbf-cross">
+              <div class="video-wrap">
+                <video autoplay controls muted loop playsinline preload="auto" data-autoplay poster="assets/posters/qcbf_cross_lag_critic_so_fallback.jpg">
+                  <source src="assets/videos/qcbf_cross_lag_critic_so_fallback.mp4" type="video/mp4" />
+                </video>
+              </div>
+              <div class="showcase-caption">
+                <strong>Lagrangian Critic + Safety Fallback ($\tau = -0.005$):</strong> Pure Base runs
+                unfiltered whenever safe, and the one-step Q-CBF filter intervenes cleanly when
+                $V_s(s_{t+1})$ crosses the threshold—achieving <strong>0.8%</strong> (Train Mix),
+                <strong>0.6%</strong> (Static-Front), and <strong>3.9%</strong> (Close-In OOD) dangerous
+                contacts.
+              </div>
+            </div>
+            <div class="tab-panel" data-panel="qcbf-noncross">
+              <div class="video-wrap">
+                <video autoplay controls muted loop playsinline preload="metadata" data-autoplay poster="assets/posters/qcbf_noncross.jpg">
+                  <source src="assets/videos/qcbf_noncross.mp4" type="video/mp4" />
+                </video>
+              </div>
+              <div class="showcase-caption">
+                <strong>Same-Family Q-CBF Pairings:</strong> Compares Base (no filter) against
+                Lagrangian Critic + Lagrangian Residual (better tracking: 110.4–129.8 mm MPJPE) and
+                Safety Critic + Safety Fallback across static-front and clear scenes.
+              </div>
+            </div>
+            <div class="tab-panel" data-panel="qcbf-rev">
+              <div class="video-wrap">
+                <video autoplay controls muted loop playsinline preload="metadata" data-autoplay poster="assets/posters/qcbf_reverse_cross.jpg">
+                  <source src="assets/videos/qcbf_reverse_cross.mp4" type="video/mp4" />
+                </video>
+              </div>
+              <div class="showcase-caption">
+                <strong>Reverse Cross (Safety Critic + Lagrangian Fallback):</strong> Demonstrates why
+                evaluating a Safety-Only critic on upright nominal base states suffers from OOD
+                miscalibration, degrading safety to 7.4% / 5.3% / 18.8%.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         LIMITATIONS, FUTURE WORK & BIBTEX
+         =================================================================== -->
+    <section class="band alt" id="discussion">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">Section VI · Reflection</span>
+          <h2>Limitations &amp; Future Work</h2>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 44px;">
+          <div class="callout warn">
+            <strong>Current Limitations</strong>
+            <ul style="margin: 10px 0 0; padding-left: 18px;">
+              <li>
+                <strong>No formal safety guarantee:</strong> Primal-dual Lagrangian optimization encourages
+                rather than certifies safety; a worst-case learned adversary still finds dangerous contacts
+                in <strong>6.05%</strong> of episodes (Table IV).
+              </li>
+              <li>
+                <strong>Learned critic approximation error:</strong> Switching via the Q-CBF runtime filter
+                depends on the accuracy of the neural value function $V_s$.
+              </li>
+              <li>
+                <strong>Simplified failure set &amp; human model:</strong> The failure set currently bounds
+                only relative impact speed (&gt; 0.7 m/s) and models the human torso as a rigid box rather
+                than an articulated, reactive person.
+              </li>
+            </ul>
+          </div>
+
+          <div class="callout safe">
+            <strong>Future Directions</strong>
+            <ul style="margin: 10px 0 0; padding-left: 18px;">
+              <li>
+                <strong>Body-part &amp; preference-aware safety:</strong> Expand the failure set to
+                incorporate human comfort preferences and distinct safe-contact limits across body parts.
+              </li>
+              <li>
+                <strong>Reach-avoid formulation &amp; onboard distillation:</strong> Extend avoid-only HJ
+                values to reach-avoid safety value functions and distill $V_s$ to run in real time onboard
+                Sprout as a live switching safety filter.
+              </li>
+              <li>
+                <strong>Safe human-robot sparring via self-play:</strong> Combine safe-RL residual control
+                with self-play so humanoids can competently and safely spar with humans in the real world.
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- BibTeX -->
+        <div id="bibtex">
+          <div class="section-head" style="margin-bottom: 16px;">
+            <span class="section-eyebrow">Citation</span>
+            <h2>BibTeX</h2>
+          </div>
+          <div class="bibtex-box">
+            <button class="copy-btn" id="copy-bibtex-btn" type="button">Copy BibTeX</button>
+            <pre id="bibtex-content">@article{roy2026pullingpunches,
+  title   = {Pulling Punches: Safety-Critical Human-Robot Forceful Contact},
+  author  = {Roy, Josh and Garg, Kartik},
+  journal = {Princeton University, ECE 532 Technical Report},
+  year    = {2026}
+}</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Pulling Punches: Safety-Critical Human-Robot Forceful Contact</strong> · Josh Roy &amp; Kartik Garg, Princeton University
+      </div>
+      <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+        <a href="https://github.com/Kartikgar/whole_body_tracking_sprout" target="_blank" rel="noopener">GitHub</a>
+        <a href="#hardware">Hardware Videos</a>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
